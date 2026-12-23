@@ -1,0 +1,2 @@
+curve_model,r_10y_pct,ufr_pct,bel_total_kczk,risk_margin_kczk,asset_mv_kczk,own_funds_kczk,dv01_gap_kczk_per_bp,scr_ir_kczk,scr_spread_kczk,rho_ir_spread,scr_market_kczk,solvency_ratio_pct,status
+Smith-Wilson CZK Base (LLP=15),3.65%,3.45%,100066.7,2582.94,122909.77,20260.13,-104.53,7827.62,3183.82,0.5,9814.79,206.42%,COMPLIANT

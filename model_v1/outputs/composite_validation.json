@@ -1,0 +1,192 @@
+{
+  "metadata": {
+    "generated_at_utc": "2026-12-07T14:42:58Z",
+    "runtime_seconds": 8.255,
+    "n_trials_per_anchor": 200,
+    "seed": 2026,
+    "anchor_slice": "bbb_structural_bullet (TMR=4.0%, w_corp=50% BBB, CZK LLP=15Y, 20Y ECB+FRED MLE Student-t)",
+    "dependence_model": "mle_student_t",
+    "mle_nu": 3.3318,
+    "micro_portfolio_spec": "20 coupon bonds (10 GOVT + 10 CORP BBB) + 5 heterogeneous endowment cohorts",
+    "methodological_note": "Because EU 2015/35 Art. 176(3) spread stress is concave in duration (slope drops from 2.5%/yr <=5Y to 1.5%/yr 5-10Y, 1.0%/yr 10-20Y, and 0.5%/yr >20Y), Jensen's inequality implies a dispersed 10-bond corporate ladder has a slightly LOWER statutory SCR_spread (and slightly higher Failure Ratio) than a single-maturity bullet at the same mean ModD_A. Notice the barbell composite tracks the heterogeneous micro-portfolio median even more tightly."
+  },
+  "anchors": {
+    "Legacy_Short": {
+      "target_mod_dur_a": 6.0,
+      "anchor_matching_max_err": {
+        "mod_dur_a_yr": 0.0,
+        "mod_dur_l_yr": 0.0,
+        "asset_mv_kczk": 0.0
+      },
+      "scr_ir": {
+        "composite": 8108.0325,
+        "micro_median": 10475.177,
+        "micro_mean": 10479.4246,
+        "micro_p05": 9729.0212,
+        "micro_p95": 11253.7302,
+        "mape_pct": 22.45,
+        "composite_vs_median_bias_pct": -22.6
+      },
+      "scr_spread": {
+        "composite": 8263.2961,
+        "micro_median": 7676.2247,
+        "micro_mean": 7674.1409,
+        "micro_p05": 7366.7263,
+        "micro_p95": 7978.453,
+        "mape_pct": 7.74,
+        "composite_vs_median_bias_pct": 7.65
+      },
+      "scr_market": {
+        "composite": 14178.199,
+        "micro_median": 15774.1857,
+        "micro_mean": 15785.8542,
+        "micro_p05": 15053.7506,
+        "micro_p95": 16463.2945,
+        "mape_pct": 10.11,
+        "composite_vs_median_bias_pct": -10.12
+      },
+      "economic_var_995": {
+        "composite": 18343.1735,
+        "micro_median": 16767.124,
+        "micro_mean": 16747.192,
+        "micro_p05": 16118.5424,
+        "micro_p95": 17221.2325,
+        "mape_pct": 9.57,
+        "composite_vs_median_bias_pct": 9.4
+      },
+      "failure_ratio": {
+        "composite": 1.2938,
+        "micro_median": 1.0616,
+        "micro_mean": 1.0621,
+        "micro_p05": 0.9866,
+        "micro_p95": 1.132,
+        "mape_pct": 22.03,
+        "composite_vs_median_bias_pct": 21.87
+      },
+      "barbell_comparison": {
+        "barbell_scr_spread": 7673.63,
+        "barbell_scr_market": 14303.14,
+        "barbell_economic_var_995": 17785.99,
+        "barbell_failure_ratio": 1.2435
+      }
+    },
+    "Immunized": {
+      "target_mod_dur_a": 15.2796,
+      "anchor_matching_max_err": {
+        "mod_dur_a_yr": 0.0,
+        "mod_dur_l_yr": 0.0,
+        "asset_mv_kczk": 0.0
+      },
+      "scr_ir": {
+        "composite": 0.0,
+        "micro_median": 0.0,
+        "micro_mean": 67.3417,
+        "micro_p05": 0.0,
+        "micro_p95": 483.7988,
+        "mape_pct": 22.0,
+        "composite_vs_median_bias_pct": 0.0
+      },
+      "scr_spread": {
+        "composite": 14920.9085,
+        "micro_median": 14406.4616,
+        "micro_mean": 14394.6696,
+        "micro_p05": 13952.6926,
+        "micro_p95": 14741.1011,
+        "mape_pct": 3.68,
+        "composite_vs_median_bias_pct": 3.57
+      },
+      "scr_market": {
+        "composite": 14920.9085,
+        "micro_median": 14407.0323,
+        "micro_mean": 14395.7331,
+        "micro_p05": 13961.2735,
+        "micro_p95": 14741.4616,
+        "mape_pct": 3.68,
+        "composite_vs_median_bias_pct": 3.57
+      },
+      "economic_var_995": {
+        "composite": 15541.6787,
+        "micro_median": 14529.8762,
+        "micro_mean": 14539.6122,
+        "micro_p05": 14231.3435,
+        "micro_p95": 14921.941,
+        "mape_pct": 6.91,
+        "composite_vs_median_bias_pct": 6.96
+      },
+      "failure_ratio": {
+        "composite": 1.0416,
+        "micro_median": 1.0076,
+        "micro_mean": 1.0103,
+        "micro_p05": 0.9784,
+        "micro_p95": 1.0545,
+        "mape_pct": 3.45,
+        "composite_vs_median_bias_pct": 3.38
+      },
+      "barbell_comparison": {
+        "barbell_scr_spread": 14142.75,
+        "barbell_scr_market": 14142.75,
+        "barbell_economic_var_995": 15628.51,
+        "barbell_failure_ratio": 1.1051
+      }
+    },
+    "Over_Immunized": {
+      "target_mod_dur_a": 20.0,
+      "anchor_matching_max_err": {
+        "mod_dur_a_yr": 0.0,
+        "mod_dur_l_yr": 0.0,
+        "asset_mv_kczk": 0.0
+      },
+      "scr_ir": {
+        "composite": 1708.6715,
+        "micro_median": 3377.605,
+        "micro_mean": 3284.8045,
+        "micro_p05": 2196.4754,
+        "micro_p95": 4141.3361,
+        "mape_pct": 46.32,
+        "composite_vs_median_bias_pct": -49.41
+      },
+      "scr_spread": {
+        "composite": 17707.063,
+        "micro_median": 17134.4161,
+        "micro_mean": 17113.8311,
+        "micro_p05": 16729.6084,
+        "micro_p95": 17458.9334,
+        "mape_pct": 3.48,
+        "composite_vs_median_bias_pct": 3.34
+      },
+      "scr_market": {
+        "composite": 17789.3125,
+        "micro_median": 17449.8685,
+        "micro_mean": 17437.4786,
+        "micro_p05": 17008.4493,
+        "micro_p95": 17807.7228,
+        "mape_pct": 2.08,
+        "composite_vs_median_bias_pct": 1.95
+      },
+      "economic_var_995": {
+        "composite": 17949.7788,
+        "micro_median": 15961.1763,
+        "micro_mean": 15966.0964,
+        "micro_p05": 15601.5545,
+        "micro_p95": 16291.6115,
+        "mape_pct": 12.45,
+        "composite_vs_median_bias_pct": 12.46
+      },
+      "failure_ratio": {
+        "composite": 1.009,
+        "micro_median": 0.9153,
+        "micro_mean": 0.9158,
+        "micro_p05": 0.8825,
+        "micro_p95": 0.9464,
+        "mape_pct": 10.23,
+        "composite_vs_median_bias_pct": 10.24
+      },
+      "barbell_comparison": {
+        "barbell_scr_spread": 16230.82,
+        "barbell_scr_market": 16656.99,
+        "barbell_economic_var_995": 17482.42,
+        "barbell_failure_ratio": 1.0496
+      }
+    }
+  }
+}

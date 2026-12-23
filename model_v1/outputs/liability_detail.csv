@@ -1,0 +1,2 @@
+name,product,num_policies,age,elapsed_years,remaining_term,tmr_pct,sum_assured_kczk,surrender_rate,premium_net_kczk,premium_gross_kczk,initial_reserve_kczk,bel_kczk,duration_yr,mod_duration_yr,dv01_kczk_per_bp
+Composite Legacy Endowment (4.0% TMR),ENDOWMENT,600,45,10,15,4.00%,600.0,0.85,14.6344,15.931,172.5657,100066.7,18.7,18.03,180.3711

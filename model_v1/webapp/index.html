@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solvency II Standard Formula — 3D Market Risk Failure Explorer</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./vendor/plotly.min.js"></script>
+</head>
+<body>
+  <!-- Offline / Loading Banner -->
+  <div id="status-banner" class="status-banner hidden" role="alert"></div>
+
+  <!-- Top Header -->
+  <header class="app-header">
+    <div class="brand-block">
+      <div class="brand-mark" aria-hidden="true">SII</div>
+      <div>
+        <h1 class="app-title">Solvency II Standard Formula — 3D Market Risk Failure Explorer</h1>
+        <p class="app-subtitle">Ondřej Kříž · IES FSV UK · <code>model_v1</code> · EU 2015/35 vs Real-World PCA &amp; Crisis VaR</p>
+      </div>
+    </div>
+
+    <div class="header-kpis" aria-label="Active Slice KPIs">
+      <div class="kpi-pill">
+        <span class="kpi-label">Failure Zone</span>
+        <span class="kpi-value kpi-danger" id="hdr-fail-share">—</span>
+      </div>
+      <div class="kpi-pill">
+        <span class="kpi-label">Median FR</span>
+        <span class="kpi-value" id="hdr-med-fr">—</span>
+      </div>
+      <div class="kpi-pill">
+        <span class="kpi-label">Paradox Penalty</span>
+        <span class="kpi-value kpi-amber" id="hdr-paradox">—</span>
+      </div>
+      <div class="kpi-pill kpi-pill-wide">
+        <span class="kpi-label">Active Curve &amp; Regime</span>
+        <span class="kpi-value kpi-accent" id="hdr-regime">—</span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button id="btn-export-png" class="btn-icon" title="Export active chart as high-DPI PNG (ideal in Light/Print Mode)">
+        <span aria-hidden="true">⬇</span> PNG
+      </button>
+      <button id="btn-theme" class="btn-theme" aria-pressed="false" title="Toggle Dark (Projector) / Light (Thesis Print) Theme">
+        <span id="theme-icon" aria-hidden="true">☀️</span>
+        <span id="theme-label">Print / Light</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Workspace -->
+  <div id="workspace" class="workspace">
+    <!-- Left Sidebar Controls -->
+    <aside class="sidebar" aria-label="Model Controls">
+      <!-- 1. 6-Slice Selector -->
+      <section class="control-group">
+        <div class="control-header">
+          <h2>1. Model Slice (6 Regimes)</h2>
+        </div>
+        <div id="slice-selector" class="slice-list" role="radiogroup" aria-label="Model Slice"></div>
+      </section>
+
+      <!-- 2. TMR Slider + Play/Pause -->
+      <section class="control-group">
+        <div class="control-header">
+          <h2>2. Guaranteed Rate (TMR)</h2>
+          <span id="tmr-value-badge" class="value-badge">4.0%</span>
+        </div>
+        <div class="slider-row">
+          <input id="tmr-slider" type="range" min="0" max="9" step="1" value="8" aria-label="Technical Interest Rate TMR" />
+        </div>
+        <div class="slider-ticks">
+          <span>0.0%</span><span>1.5%</span><span>3.0%</span><span>4.5%</span>
+        </div>
+        <div class="tmr-controls-row">
+          <button id="btn-tmr-play" class="btn-secondary btn-sm" aria-pressed="false">▶ Play TMR</button>
+          <span class="micro-meta" id="tmr-imm-readout">D<sub>A</sub>*(TMR) ≈ —</span>
+        </div>
+      </section>
+
+      <!-- 3. Z-Axis Metric -->
+      <section class="control-group">
+        <div class="control-header">
+          <h2>3. Z-Axis Metric</h2>
+        </div>
+        <select id="z-metric-select" class="select-input" aria-label="Z-Axis Metric">
+          <option value="failure_ratio" selected>Failure Ratio (VaR 99.5% / SCR_SF)</option>
+          <option value="capital_shortfall_pct_bel">Capital Shortfall (% of BEL)</option>
+          <option value="scr_market">SCR_market (Standard Formula, KCZK)</option>
+          <option value="economic_var_995">Economic VaR 99.5% (KCZK)</option>
+          <option value="solvency_ratio_sf">Solvency Ratio (Standard Formula)</option>
+          <option value="solvency_ratio_econ">Solvency Ratio (Economic VaR)</option>
+        </select>
+
+        <!-- 4. Z-Cap / Clip Control -->
+        <div id="z-cap-container" class="sub-control">
+          <div class="sub-label">Display Z-Cap (avoids w=0% spike compression)</div>
+          <div class="segmented" role="group" aria-label="Z-Axis Cap">
+            <button class="seg-btn active" data-zcap="3">3.0×</button>
+            <button class="seg-btn" data-zcap="5">5.0×</button>
+            <button class="seg-btn" data-zcap="0">Uncapped</button>
+          </div>
+          <p class="micro-hint">True uncapped values always shown in tooltips &amp; inspector.</p>
+        </div>
+      </section>
+
+      <!-- 5. Surface Color Mode -->
+      <section class="control-group">
+        <div class="control-header">
+          <h2>4. Surface Color Mode</h2>
+        </div>
+        <div class="radio-stack" role="radiogroup" aria-label="Surface Color Mode">
+          <label class="radio-option">
+            <input type="radio" name="color-mode" value="failure_ratio" checked />
+            <span>Failure Ratio Scale <small>(&lt;1 emerald → 1 amber → crimson)</small></span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="color-mode" value="driver" />
+            <span>Dominant Failure Driver <small>(4 discrete classes)</small></span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="color-mode" value="z_metric" />
+            <span>Match Z-Axis Metric</span>
+          </label>
+        </div>
+        <div id="driver-legend-box" class="driver-legend hidden">
+          <div class="legend-item"><span class="swatch sw-0"></span>Compliant / Conservative</div>
+          <div class="legend-item"><span class="swatch sw-1"></span>Non-Parallel Twist / Butterfly</div>
+          <div class="legend-item"><span class="swatch sw-2"></span>Crisis Correlation Breakdown</div>
+          <div class="legend-item"><span class="swatch sw-3"></span>Combined Twist + Correlation</div>
+        </div>
+      </section>
+
+      <!-- 6. 3D Structural Overlays -->
+      <section class="control-group">
+        <div class="control-header">
+          <h2>5. Structural Overlays</h2>
+        </div>
+        <div class="checkbox-stack">
+          <label class="check-option">
+            <input type="checkbox" id="ov-plane" checked />
+            <span>Adequacy Plane (Z = 1.0 / 0%)</span>
+          </label>
+          <label class="check-option">
+            <input type="checkbox" id="ov-immunization" checked />
+            <span><span class="line-swatch sw-imm"></span>DV01 Immunization (Gap = 0)</span>
+          </label>
+          <label class="check-option">
+            <input type="checkbox" id="ov-paradox" checked />
+            <span><span class="line-swatch sw-par"></span>Min SCR<sub>mkt</sub> Ridge (Paradox)</span>
+          </label>
+          <label class="check-option">
+            <input type="checkbox" id="ov-contours" checked />
+            <span>2D Contour Projection on Floor</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Camera Presets (Tab 1) -->
+      <section id="camera-presets-group" class="control-group">
+        <div class="control-header">
+          <h2>6. 3D Camera Presets</h2>
+        </div>
+        <div class="preset-grid">
+          <button class="btn-secondary btn-xs" data-cam="iso">Isometric</button>
+          <button class="btn-secondary btn-xs" data-cam="top">Top-Down</button>
+          <button class="btn-secondary btn-xs" data-cam="paradox">Duration Side</button>
+          <button class="btn-secondary btn-xs" data-cam="corp">Credit Side</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Main Center Stage -->
+    <main class="main-stage">
+      <nav class="tab-bar" role="tablist" aria-label="Analysis Views">
+        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="surface3d">
+          <span class="tab-num">1</span> 3D Failure Surface
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="contour">
+          <span class="tab-num">2</span> 2D Contour &amp; Paradox
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="crises">
+          <span class="tab-num">3</span> Crises, ECB PCA &amp; SII 2027
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="validation">
+          <span class="tab-num">4</span> Micro-Portfolio Validation &amp; Slices
+        </button>
+      </nav>
+
+      <!-- TAB 1: 3D Failure Surface -->
+      <section id="tab-surface3d" class="tab-panel active" role="tabpanel">
+        <div class="stage-ribbon">
+          <div class="ribbon-left">
+            <strong id="ribbon-slice-title">Loading dataset…</strong>
+            <span class="ribbon-sep">·</span>
+            <span id="ribbon-calib-summary" class="ribbon-meta"></span>
+          </div>
+          <div class="ribbon-right">
+            <span class="hint-chip">Click any surface point to lock Inspector · Drag to orbit</span>
+          </div>
+        </div>
+        <div class="plot-card plot-card-full">
+          <div id="plot-surface3d" class="plot-canvas"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: 2D Contour & Paradox Slice -->
+      <section id="tab-contour" class="tab-panel" role="tabpanel">
+        <div class="tab2-grid">
+          <div class="plot-card">
+            <div class="card-head">
+              <h3>2D Failure &amp; Risk Contour Map <span id="contour-subtitle" class="card-sub"></span></h3>
+              <span class="micro-hint">Click anywhere to inspect &amp; update right cross-section</span>
+            </div>
+            <div id="plot-contour2d" class="plot-canvas"></div>
+          </div>
+          <div class="plot-card">
+            <div class="card-head">
+              <h3>Immunization Paradox Cross-Section <span id="paradox-subtitle" class="card-sub"></span></h3>
+              <span id="paradox-callout" class="callout-pill"></span>
+            </div>
+            <div id="plot-paradox2d" class="plot-canvas"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Historical Crises, ECB PCA & SII 2027 -->
+      <section id="tab-crises" class="tab-panel" role="tabpanel">
+        <div class="tab3-scroll">
+          <!-- SII 2015 vs SII 2027 Reform Cards -->
+          <div class="reform-grid" id="sii-reform-cards"></div>
+
+          <!-- Crisis Replay Section -->
+          <div class="plot-card plot-card-md">
+            <div class="card-head card-head-wrap">
+              <div>
+                <h3>Historical &amp; Deterministic Crisis Replays vs Statutory SCR<sub>market</sub></h3>
+                <span class="card-sub">Flagship CZK LLP=15Y · TMR = 4.0% · BBB Corporate Credit</span>
+              </div>
+              <div id="crisis-portfolio-pills" class="pill-group" role="group" aria-label="Crisis Portfolio Filter"></div>
+            </div>
+            <div id="plot-crises" class="plot-canvas plot-h-340"></div>
+          </div>
+
+          <!-- ECB PCA 2-Panel Row -->
+          <div class="pca-grid">
+            <div class="plot-card">
+              <div class="card-head">
+                <h3>ECB Yield Curve PCA Loadings (2005–2024)</h3>
+                <span class="card-sub" id="pca-meta-label"></span>
+              </div>
+              <div id="plot-pca-loadings" class="plot-canvas plot-h-290"></div>
+            </div>
+            <div class="plot-card">
+              <div class="card-head">
+                <h3>PCA Explained Variance Decomposition</h3>
+                <span class="card-sub" id="pca-cum-label">PC1 + PC2 + PC3</span>
+              </div>
+              <div id="plot-pca-variance" class="plot-canvas plot-h-290"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Micro-Portfolio Validation & 6-Slice Summary -->
+      <section id="tab-validation" class="tab-panel" role="tabpanel">
+        <div class="tab4-scroll">
+          <div class="info-banner" id="val-method-banner"></div>
+
+          <!-- 3-Column Micro-Portfolio Validation Charts -->
+          <div class="val-grid">
+            <div class="plot-card">
+              <div class="card-head">
+                <h3>SCR<sub>market</sub> (KCZK)</h3>
+                <span class="card-sub">Composite vs 200 Micro-Portfolios</span>
+              </div>
+              <div id="plot-val-scr" class="plot-canvas plot-h-290"></div>
+            </div>
+            <div class="plot-card">
+              <div class="card-head">
+                <h3>Economic VaR 99.5% (KCZK)</h3>
+                <span class="card-sub">Composite vs 200 Micro-Portfolios</span>
+              </div>
+              <div id="plot-val-var" class="plot-canvas plot-h-290"></div>
+            </div>
+            <div class="plot-card">
+              <div class="card-head">
+                <h3>Failure Ratio (VaR / SCR)</h3>
+                <span class="card-sub">Bullet &amp; Barbell Bracket Micro Median</span>
+              </div>
+              <div id="plot-val-fr" class="plot-canvas plot-h-290"></div>
+            </div>
+          </div>
+
+          <!-- MAPE Summary Cards -->
+          <div class="mape-strip" id="val-mape-strip"></div>
+
+          <!-- 20-Year ECB+FRED MLE Student-t Parameter Strip -->
+          <div class="reform-grid" id="mle-param-strip"></div>
+
+          <!-- Dependence-Model Sensitivity Table (MLE vs Bootstrap vs 3-Regime Stress) -->
+          <div class="plot-card table-card">
+            <div class="card-head">
+              <h3>Zero-Guesswork Dependence Sensitivity: 20Y MLE Student-t vs Block Bootstrap vs 3-Regime Stress</h3>
+              <span class="micro-hint">Flagship Grid: BBB Bullet, CZK LLP=15Y, Structural Marginals Matched to EU 2015/35</span>
+            </div>
+            <div class="table-wrap">
+              <table id="model-sensitivity-table" class="data-table">
+                <thead>
+                  <tr>
+                    <th>Dependence Model</th>
+                    <th>Category</th>
+                    <th>Tail / Correlation Spec</th>
+                    <th class="num">Fail Share</th>
+                    <th class="num">Med FR</th>
+                    <th class="num">Imm FR</th>
+                    <th class="num">Max FR*</th>
+                    <th class="num">Med SF (% BEL)</th>
+                    <th class="num">Max SF (% BEL)</th>
+                  </tr>
+                </thead>
+                <tbody id="model-sensitivity-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 6-Slice Comparative Summary Table -->
+          <div class="plot-card table-card">
+            <div class="card-head">
+              <h3>6-Slice Comparative Failure Surface Summary (5,250 Points / Slice)</h3>
+              <span class="micro-hint">Click any row to activate that slice · *Max FR restricted to SCR ≥ 0.5% BEL</span>
+            </div>
+            <div class="table-wrap">
+              <table id="slice-summary-table" class="data-table">
+                <thead>
+                  <tr>
+                    <th>Slice / Regime</th>
+                    <th class="num">Fail Share</th>
+                    <th class="num">Med FR</th>
+                    <th class="num">Max FR*</th>
+                    <th class="num">Imm FR</th>
+                    <th class="num">Max SF (% BEL)</th>
+                    <th class="num">Paradox</th>
+                    <th>Driver Breakdown (Comp / Twist / Corr / Comb)</th>
+                  </tr>
+                </thead>
+                <tbody id="slice-summary-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right Point-Inspector Drawer (Tabs 1 & 2) -->
+    <aside id="inspector" class="inspector" aria-label="Selected Portfolio Point Inspector">
+      <div class="inspector-head">
+        <div>
+          <h2>Point Inspector</h2>
+          <p id="insp-coords" class="insp-coords">D<sub>A</sub> = — · w<sub>corp</sub> = — · TMR = —</p>
+        </div>
+        <button id="btn-snap-imm" class="btn-secondary btn-xs" title="Snap inspector to DV01 Immunization at w_corp = 50%">
+          Snap D<sub>A</sub>*
+        </button>
+      </div>
+
+      <!-- Driver Status Banner -->
+      <div id="insp-driver-banner" class="driver-banner">
+        <div class="driver-banner-top">
+          <span id="insp-driver-name" class="driver-name">—</span>
+          <span id="insp-scenario-chip" class="scenario-chip">—</span>
+        </div>
+        <div id="insp-singularity-note" class="singularity-note hidden">
+          Zero-SCR Singularity (w<sub>corp</sub> = 0% near immunization): statutory SCR<sub>market</sub> = 0 while non-parallel twist VaR &gt; 0.
+        </div>
+      </div>
+
+      <!-- Failure Ratio Hero -->
+      <div class="fr-hero">
+        <div class="fr-hero-main">
+          <span class="fr-hero-label">Failure Ratio (VaR 99.5% / SCR<sub>SF</sub>)</span>
+          <span id="insp-fr-value" class="fr-hero-value">—</span>
+        </div>
+        <div class="fr-hero-srs">
+          <div>
+            <span class="mini-lbl">SR (Std. Formula)</span>
+            <strong id="insp-sr-sf">—</strong>
+          </div>
+          <div>
+            <span class="mini-lbl">SR (Economic VaR)</span>
+            <strong id="insp-sr-econ">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2-Column Metric Grid -->
+      <div class="metric-grid">
+        <div class="metric-cell">
+          <span class="metric-lbl">SCR<sub>interest rate</sub></span>
+          <span class="metric-val" id="insp-scr-ir">—</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-lbl">SCR<sub>spread</sub></span>
+          <span class="metric-val" id="insp-scr-spread">—</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-lbl">SCR<sub>market</sub> (SF)</span>
+          <span class="metric-val val-bold" id="insp-scr-mkt">—</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-lbl">Economic VaR 99.5%</span>
+          <span class="metric-val val-bold" id="insp-var">—</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-lbl">Capital Shortfall (% BEL)</span>
+          <span class="metric-val val-bold" id="insp-shortfall">—</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-lbl">Economic ES 99.5%</span>
+          <span class="metric-val" id="insp-es">—</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-lbl">DV01 Gap (KCZK/bp)</span>
+          <span class="metric-val" id="insp-dv01">—</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-lbl">Lev-Adj DGap · Shape</span>
+          <span class="metric-val" id="insp-dgap">—</span>
+        </div>
+      </div>
+
+      <!-- 3-Layer VaR Attribution Mini-Chart -->
+      <div class="inspector-chart-card">
+        <div class="card-head">
+          <h3>3-Layer VaR Attribution vs SCR<sub>mkt</sub></h3>
+        </div>
+        <div id="plot-inspector-attrib" class="plot-canvas plot-h-210"></div>
+        <p id="insp-attrib-note" class="micro-hint"></p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Optional CDN fallback ONLY if local vendor/plotly.min.js failed to load -->
+  <script>
+    (function () {
+      function loadApp() {
+        var s = document.createElement("script");
+        s.src = "./app.js";
+        s.defer = true;
+        document.body.appendChild(s);
+      }
+
+      if (typeof window.Plotly !== "undefined") {
+        loadApp();
+        return;
+      }
+
+      var banner = document.getElementById("status-banner");
+      banner.classList.remove("hidden");
+      banner.textContent =
+        "Local vendor/plotly.min.js not found — attempting CDN fallback (https://cdn.plot.ly/plotly-2.35.2.min.js)…";
+
+      var cdn = document.createElement("script");
+      cdn.src = "https://cdn.plot.ly/plotly-2.35.2.min.js";
+      cdn.onload = function () {
+        banner.classList.add("hidden");
+        loadApp();
+      };
+      cdn.onerror = function () {
+        banner.textContent =
+          "Offline error: Plotly.js could not load. Ensure model_v1/webapp/vendor/plotly.min.js exists.";
+      };
+      document.head.appendChild(cdn);
+    })();
+  </script>
+</body>
+</html>
